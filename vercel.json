@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "tick": {
+      "schedule": "*/15 * * * *",
+      "timezone": "America/New_York",
+      "path": "/api/tick",
+      "requestMethod": "GET"
+    }
+  }
+}
