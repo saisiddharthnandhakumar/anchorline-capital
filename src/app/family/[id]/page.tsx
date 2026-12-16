@@ -41,7 +41,7 @@ async function Family({ params }: { params: Promise<{ id: string }> }) {
           d={d}
           scale={share}
           label="Your family's share"
-          chartLabel={`The ${fam.name} family's share of the portfolio against the S&P 500 since the pilot began`}
+          chartLabel={`${fam.name}'s share of the portfolio against the S&P 500 since the pilot began`}
         />
         <section className="panel" aria-labelledby="where-h">
           <div className="panel-head">
