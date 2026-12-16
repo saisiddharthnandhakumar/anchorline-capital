@@ -1,0 +1,16 @@
+# Backup trigger for the trading tick. Vercel Schedules (Hobby) runs every 15 min with up to
+# 15 min jitter; this adds extra runs. The tick is idempotent and locked, so overlaps are harmless.
+name: tick-backup
+on:
+  schedule:
+    - cron: "*/10 * * * 1-5"
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Trigger tick
+        run: |
+          curl -sS --max-time 300 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "https://anchorline-capital-beta.vercel.app/api/tick?trigger=github" || true
