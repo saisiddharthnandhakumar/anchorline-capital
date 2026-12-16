@@ -153,11 +153,11 @@ on conflict (id) do nothing;
 
 -- Seed: 14 client families (assumed ownership split; brief gives none)
 insert into families (id, name, ownership_pct) values
-  (1, 'Family 1', 12.0), (2, 'Family 2', 10.0), (3, 'Family 3', 9.0),
-  (4, 'Family 4', 8.5), (5, 'Family 5', 8.0), (6, 'Family 6', 7.5),
-  (7, 'Family 7', 7.0), (8, 'Family 8', 6.5), (9, 'Family 9', 6.0),
-  (10, 'Family 10', 5.5), (11, 'Family 11', 5.0), (12, 'Family 12', 5.0),
-  (13, 'Family 13', 5.0), (14, 'Family 14', 5.0)
+  (1, 'Ramasamy', 12.0), (2, 'Palanisamy', 10.0), (3, 'Subramaniam', 9.0),
+  (4, 'Krishnan', 8.5), (5, 'Natarajan', 8.0), (6, 'Venkatesan', 7.5),
+  (7, 'Shanmugam', 7.0), (8, 'Sundaram', 6.5), (9, 'Rajendran', 6.0),
+  (10, 'Balasubramanian', 5.5), (11, 'Chandrasekar', 5.0), (12, 'Govindarajan', 5.0),
+  (13, 'Murugesan', 5.0), (14, 'Annamalai', 5.0)
 on conflict (id) do nothing;
 
 -- Seed: initial rules (version 1 = the brief)

@@ -41,3 +41,7 @@ yarn-error.log*
 next-env.d.ts
 
 !.env.example
+
+.taste-skill/inspect*
+.taste-skill/r*-*
+.taste-skill/real-*
