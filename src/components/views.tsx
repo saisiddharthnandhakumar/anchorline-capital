@@ -62,6 +62,7 @@ export function PortfolioPanel({
             { name: "S&P 500", tone: "grey", points: d.series.map((p) => ({ t: p.t, v: p.spy === null ? null : p.spy * scale })) },
           ]}
           reference={{ value: start, label: `Start ${usd(start, 0)}` }}
+          days={PILOT.days}
         />
       ) : (
         <p className="empty" style={{ marginTop: 16 }}>

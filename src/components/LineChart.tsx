@@ -21,6 +21,25 @@ const fmtTick = (v: number, step: number) =>
 const fmtX = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
+const NY = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/New_York",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+/** New York trading date and minutes after midnight for an instant. */
+function nyOf(iso: string) {
+  const p = Object.fromEntries(NY.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute) };
+}
+const OPEN = 9 * 60 + 30;
+const SESSION = 390; // 09:30–16:00 ET
+const dayLabel = (d: string) =>
+  new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
 /**
  * One question: how has the portfolio moved against the S&P 500 (rebased to the same start)?
  * Straight 2px segments, no markers, 4–5 faint gridlines, round ticks above the max, a dashed reference at the start value.
@@ -30,11 +49,14 @@ export function LineChart({
   reference,
   height = 220,
   label,
+  days,
 }: {
   series: Series[];
   reference?: { value: number; label: string };
   height?: number;
   label: string;
+  /** Trading days (YYYY-MM-DD, New York). When given, x is market time: one equal column per session. */
+  days?: string[];
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
@@ -74,14 +96,26 @@ export function LineChart({
   const ticks: number[] = [];
   for (let v = y0; v <= y1 + 1e-6; v += step) ticks.push(v);
 
-  const x = (i: number) => padL + (n <= 1 ? w / 2 : (i / (n - 1)) * w);
+  // Day scale: each trading day is an equal column covering its session; pre-market sits at the open,
+  // after-hours at the close. Without days, points are spaced evenly.
+  const pos = main.map((p) => {
+    if (!days?.length) return null;
+    const { date, min } = nyOf(p.t);
+    const d = days.indexOf(date);
+    if (d < 0) return date < days[0] ? 0 : date > days[days.length - 1] ? 1 : null;
+    return (d + Math.min(1, Math.max(0, (min - OPEN) / SESSION))) / days.length;
+  });
+  const x = (i: number) =>
+    padL + (days?.length ? (pos[i] ?? 0) * w : n <= 1 ? w / 2 : (i / (n - 1)) * w);
   const y = (v: number) => padT + h - ((v - y0) / (y1 - y0)) * h;
 
   const path = (pts: Point[]) => {
     let d = "";
     let pen = false;
     pts.forEach((p, i) => {
-      if (p.v === null) {
+      // Several after-hours snapshots land on the same x (the close): draw only the last of them.
+      if (days?.length && p.v !== null && pos[i] !== null && i < pts.length - 1 && pos[i] === pos[i + 1] && pts[i + 1].v !== null) return;
+      if (p.v === null || (days?.length && pos[i] === null)) {
         pen = false;
         return;
       }
@@ -103,9 +137,18 @@ export function LineChart({
 
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    const px = e.clientX - r.left - padL;
-    const i = Math.round((px / w) * (n - 1));
-    setHover(i >= 0 && i < n ? i : null);
+    const px = e.clientX - r.left;
+    if (!days?.length) {
+      const i = Math.round(((px - padL) / w) * (n - 1));
+      setHover(i >= 0 && i < n ? i : null);
+      return;
+    }
+    let best: number | null = null;
+    main.forEach((p, i) => {
+      if (pos[i] === null || p.v === null) return;
+      if (best === null || Math.abs(x(i) - px) < Math.abs(x(best) - px)) best = i;
+    });
+    setHover(best !== null && Math.abs(x(best) - px) < 40 ? best : null);
   };
 
   const hv = hover !== null ? main[hover] : null;
@@ -136,7 +179,23 @@ export function LineChart({
         {[...series].reverse().map((s) => (
           <path key={s.name} d={path(s.points)} className={s.tone === "hue" ? "c-line-hue" : "c-line-grey"} />
         ))}
-        {xLabels.map(({ i, text }) => (
+        {days?.length
+          ? days.map((d, k) => (
+              <g key={d}>
+                {k > 0 && (
+                  <line x1={padL + (k / days.length) * w} x2={padL + (k / days.length) * w} y1={padT} y2={padT + h} className="c-day" />
+                )}
+                <text
+                  x={padL + ((k + 0.5) / days.length) * w}
+                  y={height - 8}
+                  className="c-tick"
+                  textAnchor="middle"
+                >
+                  {width < 480 ? dayLabel(d).split(" ").slice(1).join(" ") : dayLabel(d)}
+                </text>
+              </g>
+            ))
+          : xLabels.map(({ i, text }) => (
           <text
             key={i}
             x={Math.min(Math.max(x(i), padL + 24), width - padR - 24)}

@@ -1,29 +1,34 @@
-/* Anchorline Capital pilot — achromatic ledger (tasteskill app sheet, seed 369446321).
-   The face: a blue-grey ledger ground and the one chart hue (#1d5fbf) on the portfolio line only.
+/* Anchorline Capital pilot: dark trading desk (achromatic-ledger sheet, seed 369446321, set dark).
+   A near-black blue-slate ground with flat, slightly lifted panels separated by 1px borders.
+   Colour only on data: one blue for the portfolio line, a muted grey for the S&P 500,
+   green and red only for gains and losses. Everything else is ink on slate.
    Column arithmetic at 1440: 1152 wide, centred.  2fr/1fr row: 760 + 12 + 380 = 1152.  Halves: 570 + 12 + 570 = 1152. */
 
 :root {
-  --ground: #f2f4f7;
-  --surface: #ffffff;
-  --raised: #f5f6f8;
-  --active: #e7e9ed;
-  --border: #e3e6ea;
-  --rule: #eef0f2;
-  --control: #d1d5db;
-  --text: #0a0a0a;
-  --muted: #5d6168;
-  --faint: #6b6b6b;
-  --primary: #141414;
-  --primary-ink: #ffffff;
-  --hue: #1d5fbf;
-  --chart-grey: #8a8a8a;
-  --positive: #2e7d32;
-  --negative: #c4242a;
-  --pill-positive-bg: #dcfae5; --pill-positive-ink: #04250e;
-  --pill-negative-bg: #ffedea; --pill-negative-ink: #831c1e;
-  --pill-warning-bg: #fffbeb; --pill-warning-ink: #92400e;
-  --pill-neutral-bg: #eeeeee; --pill-neutral-ink: #3d3d3d;
-  --grid: #e7e9ec;
+  color-scheme: dark;
+  --ground: #0b0e12;
+  --surface: #12161b;
+  --raised: #171c22;
+  --active: #222932;
+  --border: #232a33;
+  --rule: #1b2128;
+  --control: #353e49;
+  --text: #e6e9ed;
+  --muted: #8e98a3;
+  --faint: #727c87;
+  --primary: #e6e9ed;
+  --primary-ink: #0b0e12;
+  --hue: #4f8ff7;
+  --chart-grey: #6e7884;
+  --positive: #3dbb84;
+  --negative: #f0646c;
+  --pill-positive-bg: #11291e; --pill-positive-ink: #7fdcae;
+  --pill-negative-bg: #34171a; --pill-negative-ink: #ff9ea4;
+  --pill-warning-bg: #2f2510; --pill-warning-ink: #f1c36f;
+  --pill-neutral-bg: #222932; --pill-neutral-ink: #c4cbd3;
+  --grid: #1d232a;
+  --grid-base: #2f3741;
+  --ref: #5b6571;
 
   --radius-card: 8px;
   --radius-control: 6px;
@@ -45,7 +50,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; color-scheme: light; scroll-padding-top: 72px; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; color-scheme: dark; scroll-padding-top: 72px; }
 a, button, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 h1, h2 { text-wrap: balance; }
 .skip { position: absolute; left: 16px; top: -48px; z-index: 20; background: var(--primary); color: var(--primary-ink); padding: 8px 12px; border-radius: var(--radius-control); }
@@ -114,7 +119,7 @@ main.column {
 }
 .btn:active { transform: translateY(1px); }
 .btn-primary { background: var(--primary); color: var(--primary-ink); }
-.btn-primary:hover { background: #2c2c2c; }
+.btn-primary:hover { background: #ffffff; }
 .btn-secondary { background: var(--surface); border-color: var(--control); }
 .btn-secondary:hover { background: var(--raised); }
 
@@ -149,23 +154,25 @@ main.column {
 .down { color: var(--negative); }
 .flat { color: var(--muted); }
 
-.legend { display: flex; gap: 16px; color: var(--muted); font-size: 13px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 13px; }
+.legend span { white-space: nowrap; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 14px; height: 2px; display: inline-block; }
 .legend .l-hue { background: var(--hue); }
 .legend .l-grey { background: var(--chart-grey); }
-.legend .l-ref { height: 0; border-top: 1px dashed #9aa0a8; }
+.legend .l-ref { height: 0; border-top: 1px dashed var(--ref); }
 
 /* ---------- chart ---------- */
 .chart { width: 100%; margin-top: 16px; }
 .chart svg { overflow: visible; touch-action: pan-y; }
 .c-grid { stroke: var(--grid); stroke-width: 1; }
-.c-base { stroke: #c9cdd3; stroke-width: 1; }
-.c-ref { stroke: #9aa0a8; stroke-width: 1; stroke-dasharray: 3 3; }
+.c-day { stroke: var(--grid); stroke-width: 1; stroke-dasharray: 2 4; }
+.c-base { stroke: var(--grid-base); stroke-width: 1; }
+.c-ref { stroke: var(--ref); stroke-width: 1; stroke-dasharray: 3 3; }
 .c-tick { fill: var(--muted); font-size: 12px; font-family: var(--font); font-variant-numeric: tabular-nums; }
 .c-line-hue { fill: none; stroke: var(--hue); stroke-width: 2; stroke-linejoin: round; }
 .c-line-grey { fill: none; stroke: var(--chart-grey); stroke-width: 1.5; stroke-linejoin: round; }
-.c-cursor { stroke: #c9cdd3; stroke-width: 1; }
+.c-cursor { stroke: var(--control); stroke-width: 1; }
 .c-dot { fill: var(--surface); stroke: var(--hue); stroke-width: 2; }
 .chart-readout { color: var(--muted); font-size: 12px; min-height: 16px; margin-top: 4px; }
 
@@ -255,13 +262,13 @@ table.ledger { width: 100%; border-collapse: collapse; }
   padding: 14px 16px; color: var(--muted); line-height: 20px;
 }
 
-.notice { background: var(--pill-warning-bg); border: 1px solid #fde68a; color: var(--pill-warning-ink); border-radius: var(--radius-card); padding: 10px 14px; font-size: 13px; margin-bottom: 16px; }
+.notice { background: var(--pill-warning-bg); border: 1px solid #4a3a16; color: var(--pill-warning-ink); border-radius: var(--radius-card); padding: 10px 14px; font-size: 13px; margin-bottom: 16px; }
 
 /* ---------- family selector ---------- */
 .select {
   height: var(--control-height); padding: 0 32px 0 12px; border-radius: var(--radius-control);
   border: 1px solid var(--control); background-color: var(--surface); color: var(--text); appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%235d6168' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%238e98a3' stroke-width='1.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 10px center; cursor: pointer;
 }
 

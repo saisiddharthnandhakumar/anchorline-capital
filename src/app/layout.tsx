@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     "Live record of Anchorline Capital's autonomous, news-driven paper-trading pilot: every trade, its reason and source, and the portfolio against the S&P 500.",
 };
 
-export const viewport: Viewport = { themeColor: "#f2f4f7", colorScheme: "light" };
+export const viewport: Viewport = { themeColor: "#0b0e12", colorScheme: "dark" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

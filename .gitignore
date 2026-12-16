@@ -45,3 +45,6 @@ next-env.d.ts
 .taste-skill/inspect*
 .taste-skill/r*-*
 .taste-skill/real-*
+
+.taste-skill/*
+!.taste-skill/direction.json

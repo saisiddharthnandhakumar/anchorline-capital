@@ -4,7 +4,14 @@ import { currentRules, type Rules } from "./rules";
 import { nyParts } from "./time";
 
 export const START_EQUITY = 100_000;
-export const PILOT = { start: "2026-12-14", end: "2026-12-18", label: "14–18 Dec 2026", target: 20 };
+export const PILOT = {
+  start: "2026-12-14",
+  end: "2026-12-18",
+  label: "14–18 Dec 2026",
+  target: 20,
+  /** The pilot's US trading days (no market holidays in the window). */
+  days: ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"],
+};
 
 export type DashTrade = {
   id: number;

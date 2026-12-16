@@ -8,10 +8,10 @@ import { Suspense, useEffect, useState } from "react";
 export function Mark() {
   return (
     <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-      <circle cx="11" cy="4.5" r="2.25" fill="none" stroke="#1d5fbf" strokeWidth="1.6" />
-      <path d="M11 6.75V19" stroke="#1d5fbf" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M6.5 10h9" stroke="#1d5fbf" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M3.5 13.5c.6 3.4 3.8 5.5 7.5 5.5s6.9-2.1 7.5-5.5" fill="none" stroke="#1d5fbf" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="11" cy="4.5" r="2.25" fill="none" stroke="#4f8ff7" strokeWidth="1.6" />
+      <path d="M11 6.75V19" stroke="#4f8ff7" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M6.5 10h9" stroke="#4f8ff7" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M3.5 13.5c.6 3.4 3.8 5.5 7.5 5.5s6.9-2.1 7.5-5.5" fill="none" stroke="#4f8ff7" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }
