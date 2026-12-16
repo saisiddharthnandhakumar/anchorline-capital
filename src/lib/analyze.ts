@@ -88,6 +88,21 @@ Return exactly one idea per ticker provided.`;
 
 type Liquidity = { ok: boolean; reason?: string; snap?: Snapshot };
 
+/** Cheap pre-filter: obvious noise never reaches the model; likely catalysts go first. */
+const NOISE =
+  /form 144|insider sell|sells? \$|sold \$|award|named .* of the year|to present at|to participate in|conference call (schedule|to discuss)|webcast|dividend|annual meeting|shareholder vote|item 5\.07|price target (cut|lowered)|stocks? (to watch|moving)|market (wrap|recap)|why .* (shares|stock) (are|is) (trading|moving)|top (gainers|losers)|options activity|unusual options|whale/i;
+const CATALYST =
+  /earnings|results|revenue|eps|beats?|raises? (guidance|outlook|forecast)|guidance|fda|approv|clearance|phase [123]|trial|topline|contract|awarded|order|partnership|agreement|acquire|acquisition|buyback|repurchase|upgrade|initiates? .* buy|record|item 2\.02|item 1\.01|item 8\.01/i;
+
+function priority(n: { headline: string; summary: string | null; source_id: string }) {
+  const text = `${n.headline} ${n.summary ?? ""}`;
+  if (NOISE.test(n.headline)) return -1;
+  let p = 0;
+  if (CATALYST.test(text)) p += 2;
+  if (n.source_id === "sec-edgar" && n.summary) p += 1; // filing with the press-release text attached
+  return p;
+}
+
 async function screenTickers(tickers: string[], rules: Rules): Promise<Record<string, Liquidity>> {
   const out: Record<string, Liquidity> = {};
   const snaps = await getSnapshots(tickers).catch(() => ({}) as Record<string, Snapshot>);
@@ -144,13 +159,22 @@ async function trustFor(source: string, eventType: string): Promise<number> {
 
 /** Read unanalyzed news, screen tickers, ask Gemini for trade ideas, score them, store signals. */
 export async function analyzeNews(rules: Rules, rulesVersionId: number) {
-  const news = await sql`
+  const raw = await sql`
     select id, source_id, url, published_at, headline, summary, tickers from news_items
     where not analyzed and published_at > now() - interval '18 hours'
-    order by published_at desc limit 80`;
+    order by published_at desc limit 400`;
   // anything older is stale: mark analyzed so it is never traded
   await sql`update news_items set analyzed = true where not analyzed and published_at <= now() - interval '18 hours'`;
-  if (!news.length) return { analyzed: 0, approved: 0 };
+  const noiseIds = raw.filter((n) => priority(n as never) < 0).map((n) => Number(n.id));
+  if (noiseIds.length) await sql`update news_items set analyzed = true where id = any(${noiseIds})`;
+  const news = raw
+    .filter((n) => priority(n as never) >= 0)
+    .sort(
+      (a, b) =>
+        priority(b as never) - priority(a as never) || Date.parse(b.published_at) - Date.parse(a.published_at),
+    )
+    .slice(0, 100);
+  if (!news.length) return { analyzed: noiseIds.length, approved: 0, note: "only noise" };
 
   const allTickers = [...new Set(news.flatMap((n) => n.tickers as string[]))].slice(0, 60);
   const screen = await screenTickers(allTickers, rules);
@@ -171,9 +195,14 @@ export async function analyzeNews(rules: Rules, rulesVersionId: number) {
   const tradedToday = new Set(
     (await sql`select ticker from trades where created_at > now() - interval '20 hours'`).map((r) => r.ticker),
   );
-  const tickers = [...byTicker.keys()].filter((t) => !held.has(t) && !tradedToday.has(t)).slice(0, 12);
+  const tickers = [...byTicker.keys()].filter((t) => !held.has(t) && !tradedToday.has(t)).slice(0, 15);
 
-  const analyzedIds = new Set<number>(news.map((n) => Number(n.id)));
+  // Only mark as analyzed what was screened out or actually sent to the model; the rest waits for the next tick.
+  const analyzedIds = new Set<number>(
+    news
+      .filter((n) => (n.tickers as string[]).every((t) => screen[t] && !screen[t].ok) ||(n.tickers as string[]).some((t) => tickers.includes(t)))
+      .map((n) => Number(n.id)),
+  );
   if (!tickers.length) {
     await sql`update news_items set analyzed = true where id = any(${[...analyzedIds]})`;
     return { analyzed: news.length, approved: 0, note: "no tickers passed screening" };

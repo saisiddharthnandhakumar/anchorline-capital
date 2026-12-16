@@ -125,6 +125,13 @@ export async function enterApproved(rules: Rules) {
       await reject("no live quote");
       continue;
     }
+    // Re-check the gap at entry: pre-market ideas can gap far beyond the analysis price at the open.
+    const prevClose = snap?.prevDailyBar?.c;
+    const dayMove = prevClose ? ((ask - prevClose) / prevClose) * 100 : 0;
+    if (dayMove > rules.max_gap_since_news_pct + 2) {
+      await reject(`already up ${dayMove.toFixed(1)}% today, too late to chase`);
+      continue;
+    }
     const limit = round2(ask * 1.002);
     const stopPct = rules.stop_loss_pct;
     const tpPct = Math.max(3, Math.min(Number(s.expected_move_pct) || rules.take_profit_pct, rules.take_profit_pct * 1.5));
