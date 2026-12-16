@@ -6,6 +6,8 @@ import { ist, signedPct, signedUsd, tone, usd } from "@/lib/fmt";
 import { Foot, PortfolioPanel, SampleNotice, Skeleton, TradeLedger } from "@/components/views";
 import { FamilySelect } from "@/components/FamilySelect";
 
+const pctLabel = (p: number) => `${Number.isInteger(p) ? p : p.toFixed(2)}%`;
+
 async function Family({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   const { id } = await params;
@@ -23,9 +25,9 @@ async function Family({ params }: { params: Promise<{ id: string }> }) {
       <SampleNotice d={d} />
       <div className="title-row">
         <div>
-          <h1>{fam.name} family</h1>
+          <h1>{fam.name}: your share of the pilot</h1>
           <p className="finding">
-            Your family owns <strong>{fam.ownershipPct}%</strong> of the pilot portfolio. Your share is worth{" "}
+            Your family owns <strong>{pctLabel(fam.ownershipPct)}</strong> of the pilot portfolio. Your share is worth{" "}
             <strong>{usd(value)}</strong>, <span className={tone(change)}>{signedUsd(change)}</span> since 14 Dec.
           </p>
         </div>
@@ -49,7 +51,7 @@ async function Family({ params }: { params: Promise<{ id: string }> }) {
             <div>
               <dt>Your stake</dt>
               <dd>
-                {fam.ownershipPct}% of {usd(d.equity)}
+                {pctLabel(fam.ownershipPct)} of {usd(d.equity)}
               </dd>
             </div>
             <div>
@@ -79,7 +81,7 @@ async function Family({ params }: { params: Promise<{ id: string }> }) {
           </dl>
           <p className="panel-foot pin-foot" style={{ lineHeight: "20px" }}>
             Every family holds the same stocks in proportion to its stake. No single stock may exceed {d.rules.max_position_pct}% of
-            the portfolio, and every position is sold within {d.rules.max_hold_trading_days} trading days.
+            the portfolio, and every position is sold within {d.rules.max_hold_trading_days} trading days. Stakes are shown as equal fourteenths until Anchorline confirms each family&apos;s actual split.
           </p>
         </section>
       </div>

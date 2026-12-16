@@ -128,10 +128,7 @@ export function sampleData(): DashboardData {
       { at: "2026-12-13T13:32:00Z", direction: "out", from: "system@anchorline.example", subject: "Anchorline pilot report: 2026-12-14", classification: "sent", action: null },
     ],
     lastRun: { at: "2026-12-16T20:45:00Z", status: "ok" },
-    families: [
-      ["Ramasamy", 12], ["Palanisamy", 10], ["Subramaniam", 9], ["Krishnan", 8.5], ["Natarajan", 8], ["Venkatesan", 7.5], ["Shanmugam", 7],
-      ["Sundaram", 6.5], ["Rajendran", 6], ["Balasubramanian", 5.5], ["Chandrasekar", 5], ["Govindarajan", 5], ["Murugesan", 5], ["Annamalai", 5],
-    ].map(([name, pct], i) => ({ id: i + 1, name: String(name), ownershipPct: Number(pct) })),
+    families: Array.from({ length: 14 }, (_, i) => ({ id: i + 1, name: `Family ${i + 1}`, ownershipPct: 100 / 14 })),
   };
 }
 

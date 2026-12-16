@@ -145,11 +145,12 @@ export async function getDashboardData(): Promise<DashboardData> {
 
   const byJob = await sql`
     select job, count(*)::int as calls, sum(cost_usd)::float as cost from llm_calls
-    where job <> 'test' group by 1 order by 3 desc`;
+    group by 1 order by 3 desc`;
   const { rules } = await currentRules();
   const ruleChanges = await sql`select effective_at, summary from rules_versions where id > 1 order by effective_at desc limit 6`;
   const emails = await sql`
     select at, direction, from_addr, subject, classification, action_taken from emails
+    where coalesce(classification, '') <> 'automated'
     order by at desc limit 8`;
   const [run] = await sql`select finished_at, status from job_runs where finished_at is not null order by id desc limit 1`;
   const families = await sql`select id, name, ownership_pct from families order by id`;

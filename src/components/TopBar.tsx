@@ -17,9 +17,9 @@ export function Mark() {
 }
 
 const LINKS = [
-  { href: "/", label: "Summary", match: (p: string) => p === "/" },
-  { href: "/karthik", label: "Investment desk", match: (p: string) => p.startsWith("/karthik") },
-  { href: "/family/1", label: "Family view", match: (p: string) => p.startsWith("/family") },
+  { href: "/", label: "Mr Anand", match: (p: string) => p === "/" || p.startsWith("/anand") },
+  { href: "/karthik", label: "Karthik", match: (p: string) => p.startsWith("/karthik") },
+  { href: "/family/1", label: "Family", match: (p: string) => p.startsWith("/family") },
 ];
 
 function Nav({ path }: { path: string | null }) {

@@ -253,6 +253,7 @@ const JOB_LABEL: Record<string, string> = {
   analyze: "Reading news and weighing ideas",
   inbox: "Reading Karthik's emails",
   "constraint-veto": "Checking trades against added rules",
+  test: "Testing the guardrails",
 };
 
 export function CostList({ costs, byJob }: { costs: DashboardData["costs"]; byJob: DashboardData["costByJob"] }) {

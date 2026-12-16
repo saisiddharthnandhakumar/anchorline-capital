@@ -30,7 +30,7 @@ async function Desk() {
       <SampleNotice d={d} />
       <div className="title-row">
         <div>
-          <h1>Investment desk</h1>
+          <h1>Karthik&apos;s investment desk</h1>
           <p className="finding">
             <strong>
               {s.closed.length} of {PILOT.target} trades completed
@@ -151,7 +151,7 @@ async function Desk() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<Skeleton title="Investment desk" />}>
+    <Suspense fallback={<Skeleton title="Karthik’s investment desk" />}>
       <Desk />
     </Suspense>
   );

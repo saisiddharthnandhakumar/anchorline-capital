@@ -122,6 +122,45 @@ export function submitBracketBuy(o: {
   });
 }
 
+/** Protect a held position with a GTC stop-loss + take-profit pair (used after partial fills or failed exits). */
+export function submitOcoExit(o: { symbol: string; qty: number; stop: number; target: number; clientOrderId: string }) {
+  return t<Order>("/v2/orders", {
+    method: "POST",
+    body: JSON.stringify({
+      symbol: o.symbol,
+      qty: String(o.qty),
+      side: "sell",
+      type: "limit",
+      time_in_force: "gtc",
+      order_class: "oco",
+      take_profit: { limit_price: o.target.toFixed(2) },
+      stop_loss: { stop_price: o.stop.toFixed(2) },
+      client_order_id: o.clientOrderId,
+    }),
+  });
+}
+
+/** Every order and nested leg, flattened. */
+export const flattenOrders = (orders: Order[]): Order[] => orders.flatMap((o) => [o, ...flattenOrders(o.legs ?? [])]);
+
+/** Filled sell orders for a symbol since a moment, newest first (bracket legs, OCO legs and our own exits). */
+export async function filledSellsSince(symbol: string, sinceISO: string): Promise<Order[]> {
+  const orders = await listOrders(
+    `status=closed&symbols=${encodeURIComponent(symbol)}&after=${encodeURIComponent(sinceISO)}&direction=desc&nested=true&limit=100`,
+  );
+  return flattenOrders(orders)
+    .filter((o) => o.side === "sell" && o.status === "filled" && o.filled_avg_price)
+    .sort((a, b) => Date.parse(b.filled_at ?? "") - Date.parse(a.filled_at ?? ""));
+}
+
+/** Open sell orders (or legs) that still cover a symbol. */
+export async function openSellQty(symbol: string): Promise<number> {
+  const orders = flattenOrders(await listOrders(`status=open&symbols=${encodeURIComponent(symbol)}&nested=true&limit=100`));
+  const live = ["new", "accepted", "held", "partially_filled", "pending_new", "accepted_for_bidding"];
+  // An OCO / bracket pair covers the same shares twice; count the largest single order, not the sum.
+  return Math.max(0, ...orders.filter((o) => o.side === "sell" && live.includes(o.status)).map((o) => Number(o.qty) - Number(o.filled_qty || 0)));
+}
+
 /** Cancel any open orders on the symbol (bracket legs), then market-sell the position. */
 export async function closePosition(symbol: string, clientOrderId: string) {
   const open = await listOrders(`status=open&symbols=${encodeURIComponent(symbol)}&nested=true`);

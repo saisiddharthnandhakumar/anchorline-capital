@@ -15,7 +15,7 @@ async function Summary() {
       <SampleNotice d={d} />
       <div className="title-row">
         <div>
-          <h1>Portfolio summary</h1>
+          <h1>Portfolio summary for Mr Anand</h1>
           <p className="finding">
             The pilot portfolio is <strong>{direction} {signedPct(Math.abs(s.ret)).replace("+", "")}</strong> since 14 Dec
             {s.vsSpy !== null && (
@@ -87,7 +87,7 @@ async function Summary() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<Skeleton title="Portfolio summary" />}>
+    <Suspense fallback={<Skeleton title="Portfolio summary for Mr Anand" />}>
       <Summary />
     </Suspense>
   );

@@ -47,6 +47,23 @@ async function insertNews(n: {
   return rows.length;
 }
 
+/** Credit a story to the publisher it really comes from, so trust is learned per source. */
+function sourceFor(url: string): string {
+  const host = (() => {
+    try {
+      return new URL(url).host.toLowerCase();
+    } catch {
+      return "";
+    }
+  })();
+  if (host.endsWith("globenewswire.com")) return "globenewswire";
+  if (host.endsWith("prnewswire.com") || host.endsWith("newswire.ca")) return "prnewswire";
+  if (host.endsWith("businesswire.com")) return "businesswire";
+  if (host.endsWith("fda.gov")) return "fda";
+  if (host.endsWith("sec.gov")) return "sec-edgar";
+  return "alpaca-benzinga";
+}
+
 /** Benzinga news via Alpaca's free news API (ticker-tagged). */
 async function ingestAlpaca(): Promise<number> {
   const last = await kvGet("ingest:alpaca:last");
@@ -58,10 +75,11 @@ async function ingestAlpaca(): Promise<number> {
     if (it.created_at > newest) newest = it.created_at;
     const tickers = (it.symbols ?? []).filter((s) => /^[A-Z]{1,5}$/.test(s));
     if (!tickers.length || tickers.length > 4) continue; // skip untagged or market-wide roundups
+    if (!/^https:\/\//.test(it.url ?? "")) continue; // every trade must cite a link a reviewer can open
     n += await insertNews({
-      source: "alpaca-benzinga",
+      source: sourceFor(it.url),
       externalId: String(it.id),
-      url: it.url || `https://www.benzinga.com/news/${it.id}`,
+      url: it.url,
       publishedAt: it.created_at,
       headline: it.headline,
       summary: stripHtml(it.summary ?? "").slice(0, 1500),
@@ -121,8 +139,9 @@ async function ingestEdgar(): Promise<number> {
     const items = [...summary.matchAll(/Item (\d\.\d\d)/g)].map((x) => x[1]);
     const material = items.filter((i) => MATERIAL_ITEMS[i]);
     if (!material.length) continue;
-    const url: string = e.link?.["@_href"] ?? "";
-    if (!url) continue;
+    const href: string = e.link?.["@_href"] ?? "";
+    const url = href.startsWith("/") ? `https://www.sec.gov${href}` : href;
+    if (!/^https:\/\//.test(url)) continue;
     const exists = await sql`select 1 from news_items where url = ${url}`;
     if (exists.length) continue;
     let body = "";

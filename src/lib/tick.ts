@@ -5,7 +5,7 @@ import { analyzeNews } from "./analyze";
 import { enterApproved, manageTrades, snapshotEquity, updateTrust } from "./trader";
 import { currentRules } from "./rules";
 import { hm, nyParts } from "./time";
-import { processInbox, maybeSendDailyReport, emailConfigured } from "./email";
+import { processInbox, maybeSendDailyReport, maybeSendFinalReport, emailConfigured } from "./email";
 
 /**
  * One idempotent "tick" decides what to do from the current New York time.
@@ -38,26 +38,30 @@ export async function runTick(trigger: string) {
     const clock = await getClock();
     out.marketOpen = clock.is_open;
 
-    // 2. News ingestion on weekdays, 04:00–16:00 ET
-    if (now.minutes >= hm(4) && now.minutes <= hm(16)) out.ingest = await step(() => ingestAll());
-
-    // 3. Daily report, 08:00–09:25 ET (18:30–19:55 IST), once per day
-    if (emailConfigured() && now.minutes >= hm(8) && now.minutes <= hm(9, 25)) {
-      out.report = await step(() => maybeSendDailyReport());
+    // 2. Trading first, so exits (holding period, pilot end, rule changes) are never delayed by slow analysis.
+    if (clock.is_open || now.minutes >= hm(16)) {
+      out.manage = await step(() => manageTrades(rules, clock.is_open));
     }
 
-    // 4. Analysis: pre-market and during the session
-    if (now.minutes >= hm(8) && now.minutes <= hm(15, 15) && now.date <= rules.pilot_end_date) {
+    // 3. News ingestion, 04:00–16:00 ET
+    if (now.minutes >= hm(4) && now.minutes <= hm(16)) out.ingest = await step(() => ingestAll());
+
+    // 4. Daily report on pilot trading days, 08:00–09:28 ET (18:30–19:58 IST), before the open, once per day
+    if (emailConfigured() && now.minutes >= hm(8) && now.minutes <= hm(9, 28) && now.date <= rules.pilot_end_date) {
+      out.report = await step(() => maybeSendDailyReport());
+    }
+    // ...and one final report once the last session has closed.
+    if (emailConfigured() && (now.date > rules.pilot_end_date || (now.date === rules.pilot_end_date && now.minutes >= hm(16, 10)))) {
+      out.finalReport = await step(() => maybeSendFinalReport());
+    }
+
+    // 5. Analysis: pre-market and during the session
+    if (now.minutes >= hm(8) && now.minutes <= hm(15, 15) && now.date <= rules.pilot_end_date && rules.trading_enabled) {
       out.analyze = await step(() => analyzeNews(rules, rulesId));
     }
 
-    // 5. Trading: manage first (exits, fills), then new entries
-    if (clock.is_open) {
-      out.manage = await step(() => manageTrades(rules));
-      out.enter = await step(() => enterApproved(rules));
-    } else if (now.minutes >= hm(16)) {
-      out.manage = await step(() => manageTrades(rules)); // post-close reconcile
-    }
+    // 6. New entries
+    if (clock.is_open) out.enter = await step(() => enterApproved(rules));
 
     out.learn = await step(() => updateTrust());
     out.snapshot = await step(() => snapshotEquity());

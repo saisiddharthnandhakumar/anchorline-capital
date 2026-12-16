@@ -59,7 +59,7 @@ create table if not exists trades (
   signal_id bigint references signals(id),
   ticker text not null,
   qty int not null,
-  status text not null,               -- pending | open | closed | cancelled
+  status text not null,               -- pending | open | closing | closed | cancelled
   entry_order_id text unique,
   client_order_id text unique,
   entry_limit double precision,
@@ -82,6 +82,7 @@ create table if not exists trades (
   source_id text,
   event_type text,
   trust_updated boolean not null default false,
+  force_exit text,                    -- set by a rule-change email: sell at the next chance
   created_at timestamptz not null default now()
 );
 
@@ -113,7 +114,8 @@ create table if not exists emails (
   at timestamptz not null default now(),
   classification text,
   auth_pass boolean,
-  action_taken text
+  action_taken text,
+  attempts int not null default 0     -- triage retries after a model or network error
 );
 
 create table if not exists llm_calls (
@@ -151,13 +153,10 @@ insert into sources (id, name, kind, homepage, alpha, beta) values
   ('fda', 'US FDA press announcements', 'regulator', 'https://www.fda.gov', 5, 3)
 on conflict (id) do nothing;
 
--- Seed: 14 client families (assumed ownership split; brief gives none)
-insert into families (id, name, ownership_pct) values
-  (1, 'Ramasamy', 12.0), (2, 'Palanisamy', 10.0), (3, 'Subramaniam', 9.0),
-  (4, 'Krishnan', 8.5), (5, 'Natarajan', 8.0), (6, 'Venkatesan', 7.5),
-  (7, 'Shanmugam', 7.0), (8, 'Sundaram', 6.5), (9, 'Rajendran', 6.0),
-  (10, 'Balasubramanian', 5.5), (11, 'Chandrasekar', 5.0), (12, 'Govindarajan', 5.0),
-  (13, 'Murugesan', 5.0), (14, 'Annamalai', 5.0)
+-- Seed: 14 client families. The brief names none and gives no split, so they are
+-- "Family 1".."Family 14" with equal shares until Anchorline supplies the real ones.
+insert into families (id, name, ownership_pct)
+select g, 'Family ' || g, 100.0 / 14 from generate_series(1, 14) g
 on conflict (id) do nothing;
 
 -- Seed: initial rules (version 1 = the brief)
@@ -199,3 +198,7 @@ create table if not exists kv (
   value text not null,
   updated_at timestamptz not null default now()
 );
+
+-- Columns added after the first deploy (idempotent for existing databases)
+alter table trades add column if not exists force_exit text;
+alter table emails add column if not exists attempts int not null default 0;
